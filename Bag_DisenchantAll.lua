@@ -40,7 +40,7 @@ local function Items()
         local bag, slot = slotButton:GetBagID(), slotButton:GetID()
         local info = C_Container.GetContainerItemInfo(bag, slot)
         if info and not info.isLocked and WindowFor(bag, slot) == WINDOW then
-            items[#items + 1] = { bag = bag, slot = slot }
+            items[#items + 1] = { bag = bag, slot = slot, link = info.hyperlink }
         end
     end
     return items
@@ -67,7 +67,11 @@ function button:OnEnter()
     GameTooltip:SetText("Disenchant all")
     GameTooltip:AddLine("Each click, or Enter with KeyNav, disenchants the next item in this window.",
         1, 1, 1, true)
-    GameTooltip:AddLine(("Items left: %d"):format(#Items()), 1, 0.82, 0)
+    local links = {}
+    for i, item in ipairs(Items()) do links[i] = item.link end
+    GameTooltip:AddLine(("Items left: %d"):format(#links), 1, 0.82, 0)
+    -- the Auction Magic addon knows what they give
+    if AuctionMagic_AddDisenchantTooltip then AuctionMagic_AddDisenchantTooltip(GameTooltip, links) end
     GameTooltip:Show()
 end
 function button:OnLeave()
@@ -123,6 +127,7 @@ local function Place()
         button:SetFrameStrata(ABOVE[frame:GetFrameStrata()] or "HIGH")
     end
     button:SetShown(show)
+    if show and GameTooltip:IsOwned(button) then button:OnEnter() end   -- items came or went
 end
 
 WINDOW.frame:HookScript("OnShow", Place)
@@ -142,9 +147,12 @@ events:SetScript("OnEvent", function(_, event)
 end)
 
 -- KeyNav adds these to the slots it selects with the arrow keys
+local actionButtons = { button }
 function BagTrash_ActionButtons()
-    return { button }
+    return actionButtons
 end
 
 -- shared with the other Bag files
 ns.PlaceDisenchantAll = Place
+ns.ACTION_BUTTONS     = actionButtons
+ns.LAYER_ABOVE        = ABOVE
