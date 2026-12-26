@@ -37,20 +37,11 @@ local function IsRecipe(_, _, info)
     return info.class == Enum.ItemClass.Recipe
 end
 
-local NOT_GEAR = { INVTYPE_BODY = true, INVTYPE_TABARD = true }   -- shirts, tabards
-local MIN_LEVEL = 5   -- item level; below this nothing can be disenchanted
-
--- Green to epic weapons and armor. The level is not known until the item is
--- loaded; the game redraws its slots then, and the item is looked at again.
+-- The Auction Magic addon knows; without it this window stays empty. Nothing is known
+-- until the item is loaded; the game redraws its slots then, and the item is looked
+-- at again.
 local function IsForDisenchanting(_, _, info)
-    if info.class ~= Enum.ItemClass.Weapon and info.class ~= Enum.ItemClass.Armor then return false end
-    if NOT_GEAR[info.equipLoc] or ns.NoDisenchant[info.id] then return false end
-    if not info.quality or info.quality < Enum.ItemQuality.Uncommon
-        or info.quality > Enum.ItemQuality.Epic then
-        return false
-    end
-    local level = select(4, C_Item.GetItemInfo(info.link))
-    return level ~= nil and level >= MIN_LEVEL
+    return AuctionMagic_CanDisenchant ~= nil and AuctionMagic_CanDisenchant(info.link)
 end
 
 -- Trade goods such as cloth, ore, herbs and dust, and gems. Bombs and gadgets are
@@ -127,10 +118,9 @@ local function WindowFor(bag, slot)
     if not item then return nil end
     local guid = ItemGUID(bag, slot)
     if guid and IsTrash(bag, slot, guid) then return nil end
-    local _, _, _, equipLoc, _, class, subclass = C_Item.GetItemInfoInstant(item.itemID)
+    local _, _, _, _, _, class, subclass = C_Item.GetItemInfoInstant(item.itemID)
     local info = {
-        id = item.itemID, link = item.hyperlink, quality = item.quality,
-        class = class, subclass = subclass, equipLoc = equipLoc, guid = guid,
+        link = item.hyperlink, class = class, subclass = subclass, guid = guid,
     }
     for _, window in ipairs(WINDOWS) do
         if window.takes(bag, slot, info) then return window end
@@ -265,6 +255,7 @@ local function SplitBags()
     if reagentFrame and reagentFrame:GetFrameLevel() < level then reagentFrame:SetFrameLevel(level) end
     PlaceWindows()
     if ns.PlaceDisenchantAll then ns.PlaceDisenchantAll() end
+    if ns.PlaceAuctionAll then ns.PlaceAuctionAll() end
 end
 
 -- the game puts all slots in one window here, and then places and scales the window
@@ -314,3 +305,4 @@ end
 ns.UpdateWindows     = UpdateWindows
 ns.WindowFor         = WindowFor
 ns.DISENCHANT_WINDOW = WINDOWS[4]
+ns.REAGENTS_WINDOW   = REAGENTS
