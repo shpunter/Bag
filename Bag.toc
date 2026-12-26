@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: Bag
+## Notes: On the bag item selected with KeyNav, Alt+Enter marks it as trash and Backspace as protected; the same key again removes the mark. Alt+Shift+click goes through both marks. Grey items are trash unless protected. Protected items are not sold, destroyed or disenchanted with KeyNav. A vendor's "sell all junk" button sells the marked items too. The combined bag shows protected items, quest items, recipes, items to disenchant and profession reagents in separate windows; the reagent bag is part of the combined bag, its free slots shown with the reagents. The Disenchant window's "Disenchant all" button disenchants the next item there with each click, or with Enter once KeyNav's arrow keys select it
+## Version: 1.0
+## SavedVariablesPerCharacter: BagTrashMarks
+Bag_NoDisenchant.lua
+Bag_Marks.lua
+Bag_Vendor.lua
+Bag_Windows.lua
+Bag_DisenchantAll.lua
+Bag.lua
