@@ -18,7 +18,7 @@ local function Items()
         local bag, slot = slotButton:GetBagID(), slotButton:GetID()
         local info = C_Container.GetContainerItemInfo(bag, slot)
         if info and not info.isLocked and WindowFor(bag, slot) == WINDOW then
-            items[#items + 1] = { bag = bag, slot = slot, link = info.hyperlink }
+            items[#items + 1] = { bag = bag, slot = slot }
         end
     end
     return items
@@ -29,19 +29,7 @@ local button = NewTitleButton("BagDisenchantAllButton", "Disenchant all", 1, WIN
 -- it acts on the press; the game ignores a release here
 button:SetAttribute("useOnKeyDown", true)
 
-function button:OnEnter()
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetText("Disenchant all")
-    GameTooltip:AddLine("Each click, or Enter with KeyboardNavigator, disenchants the next item in this window.",
-        1, 1, 1, true)
-    local links = {}
-    for i, item in ipairs(Items()) do links[i] = item.link end
-    GameTooltip:AddLine(("Items left: %d"):format(#links), 1, 0.82, 0)
-    -- the Auction Magic addon knows what they give
-    if AuctionMagic_AddDisenchantTooltip then AuctionMagic_AddDisenchantTooltip(GameTooltip, links) end
-    GameTooltip:Show()
-end
-button:SetScript("OnEnter", button.OnEnter)
+function button:HasItem() return false end   -- no tooltip for KeyboardNavigator to show
 
 -- Picks the item just before the game's secure handler casts. The Auction Magic addon
 -- knows whether Disenchant can be cast now, and the spell. It is asked at the press:
@@ -69,15 +57,12 @@ button:SetScript("PostClick", function(self)
     if self:GetAttribute("type") and SpellIsTargeting() then
         Warn("Disenchant is still on your cursor. Escape puts it away.")
     end
-    if GameTooltip:IsOwned(self) then self:OnEnter() end   -- one item less
 end)
 
 -- over the window's title, while the window shows
 local function Place()
     if InCombatLockdown() then return end
-    local show = WINDOW.frame:IsVisible()   -- a press says so when you can't disenchant
-    PlaceOnTitle(button, show)
-    if show and GameTooltip:IsOwned(button) then button:OnEnter() end   -- items came or went
+    PlaceOnTitle(button, WINDOW.frame:IsVisible())   -- a press says so when you can't disenchant
 end
 
 WINDOW.frame:HookScript("OnShow", Place)
