@@ -28,7 +28,7 @@ local function FindItem(visit)
     return false
 end
 
--- KeyNav asks this before it sells, destroys or disenchants
+-- KeyboardNavigator asks this before it sells, destroys or disenchants
 function BagTrash_IsProtected(bag, slot)
     local guid = ItemGUID(bag, slot)
     return guid ~= nil and BagTrashMarks[guid] == PROTECTED

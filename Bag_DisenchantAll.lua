@@ -1,6 +1,6 @@
 -- A "Disenchant all" button in the title of the Disenchant window. Each press
 -- disenchants the next item in that window: the game lets an addon cast a spell
--- only on a click or key press, one spell per press. KeyNav selects the button with
+-- only on a click or key press, one spell per press. KeyboardNavigator selects the button with
 -- the arrow keys like a slot, and Enter presses it.
 --
 -- Casting needs the game's secure button. One anchored to the window would lock the
@@ -51,21 +51,21 @@ local button = CreateFrame("Button", "BagDisenchantAllButton", UIParent,
 button:Hide()
 button:SetSize(100, 20)
 button:SetText("Disenchant all")
--- on the press, as KeyNav's keys are; the game ignores a release here
+-- on the press, as KeyboardNavigator's keys are; the game ignores a release here
 button:RegisterForClicks("AnyDown")
 button:SetAttribute("useOnKeyDown", true)
 
--- what KeyNav needs to treat it as one of the slots
-button.bagAction = true            -- not an item: KeyNav only presses it
+-- what KeyboardNavigator needs to treat it as one of the slots
+button.bagAction = true            -- not an item: KeyboardNavigator only presses it
 button.bagWindow = WINDOW.frame    -- the window it is shown in
 button:SetID(1)
 function button:GetBagID() return -100 end   -- no bag has this number
-function button:HasItem() return true end    -- so KeyNav shows its tooltip
+function button:HasItem() return true end    -- so KeyboardNavigator shows its tooltip
 
 function button:OnEnter()
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText("Disenchant all")
-    GameTooltip:AddLine("Each click, or Enter with KeyNav, disenchants the next item in this window.",
+    GameTooltip:AddLine("Each click, or Enter with KeyboardNavigator, disenchants the next item in this window.",
         1, 1, 1, true)
     local links = {}
     for i, item in ipairs(Items()) do links[i] = item.link end
@@ -146,7 +146,7 @@ events:SetScript("OnEvent", function(_, event)
     end
 end)
 
--- KeyNav adds these to the slots it selects with the arrow keys
+-- KeyboardNavigator adds these to the slots it selects with the arrow keys
 local actionButtons = { button }
 function BagTrash_ActionButtons()
     return actionButtons
