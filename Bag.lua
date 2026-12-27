@@ -1,9 +1,9 @@
--- On the bag slot selected with KeyNav, Alt+Enter marks the item as trash and
+-- On the bag slot selected with KeyboardNavigator, Alt+Enter marks the item as trash and
 -- Backspace as protected; the same key again removes the mark. With a mouse,
 -- Alt+Shift+click changes the mark to trash, then protected, then none. Grey items
 -- are trash without a mark, so they can only be protected or not. The vendor's
 -- own "sell all junk" button sells the trash together with the grey items, after
--- the game's usual question. Nothing here or in KeyNav sells, destroys or
+-- the game's usual question. Nothing here or in KeyboardNavigator sells, destroys or
 -- disenchants a protected item; what you do with the mouse is not stopped.
 local ADDON, ns = ...
 -- from the files loaded before this one
@@ -62,7 +62,7 @@ local function NextMark(button)
     end
 end
 
--- KeyNav calls these two with the selected slot's button. When nothing can be
+-- KeyboardNavigator calls these two with the selected slot's button. When nothing can be
 -- changed, they return the reason.
 function BagTrash_ToggleTrash(button)
     local bag, slot = button:GetBagID(), button:GetID()

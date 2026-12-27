@@ -1,6 +1,6 @@
 -- An "Auction all" button in the title of the Reagents window, while the auction
 -- house is open. Each press puts up the next item of that window, all its stacks
--- together: the game lets an addon do that only on a click or key press. KeyNav
+-- together: the game lets an addon do that only on a click or key press. KeyboardNavigator
 -- selects the button like a slot, and Enter presses it. Protected items and trash
 -- are never in that window.
 --
@@ -34,14 +34,14 @@ local button = CreateFrame("Button", "BagAuctionAllButton", UIParent, "UIPanelBu
 button:Hide()
 button:SetSize(100, 20)
 button:SetText("Auction all")
-button:RegisterForClicks("AnyDown")   -- on the press, as KeyNav's keys are
+button:RegisterForClicks("AnyDown")   -- on the press, as KeyboardNavigator's keys are
 
--- what KeyNav needs to treat it as one of the slots
-button.bagAction = true            -- not an item: KeyNav only presses it
+-- what KeyboardNavigator needs to treat it as one of the slots
+button.bagAction = true            -- not an item: KeyboardNavigator only presses it
 button.bagWindow = WINDOW.frame    -- the window it is shown in
 button:SetID(2)                    -- "Disenchant all" is 1
 function button:GetBagID() return -100 end   -- no bag has this number
-function button:HasItem() return true end    -- so KeyNav shows its tooltip
+function button:HasItem() return true end    -- so KeyboardNavigator shows its tooltip
 
 local WHY = {
     wait    = "looking up...",
@@ -54,7 +54,7 @@ local WHY = {
 function button:OnEnter()
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText("Auction all")
-    GameTooltip:AddLine("Each click, or Enter with KeyNav, puts up the next item in this window at the lowest price now, for the time last chosen in the Sell tab.",
+    GameTooltip:AddLine("Each click, or Enter with KeyboardNavigator, puts up the next item in this window at the lowest price now, for the time last chosen in the Sell tab.",
         1, 1, 1, true)
     local total = 0
     for _, entry in ipairs(AuctionMagic_PostList(Slots())) do

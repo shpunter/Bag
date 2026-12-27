@@ -286,7 +286,7 @@ local function UpdateWindows()
     if BAGS:IsVisible() then SplitBags() end
 end
 
--- The window a slot button is shown in. KeyNav asks this, to keep its selection
+-- The window a slot button is shown in. KeyboardNavigator asks this, to keep its selection
 -- in the same window when the selected slot goes to another one.
 function BagTrash_WindowOf(button)
     if button.bagWindow then return button.bagWindow end   -- a button such as "Disenchant all"
