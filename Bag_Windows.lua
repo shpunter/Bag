@@ -144,7 +144,8 @@ end
 -- They are scaled as it is, so it is scaled as the combined bag. It cannot be
 -- raised above the windows by a click when they stay where they are put; else it
 -- is one layer above the bags.
-local ABOVE = { LOW = "MEDIUM", MEDIUM = "HIGH", HIGH = "DIALOG" }
+local ABOVE = { BACKGROUND = "LOW", LOW = "MEDIUM", MEDIUM = "HIGH", HIGH = "DIALOG",
+                DIALOG = "FULLSCREEN", FULLSCREEN = "FULLSCREEN_DIALOG" }
 local function HideReagentFrame(frame)
     frame:SetClampedToScreen(false)
     frame:ClearAllPoints()
@@ -306,3 +307,4 @@ ns.UpdateWindows     = UpdateWindows
 ns.WindowFor         = WindowFor
 ns.DISENCHANT_WINDOW = WINDOWS[4]
 ns.REAGENTS_WINDOW   = REAGENTS
+ns.LAYER_ABOVE       = ABOVE
