@@ -3,7 +3,7 @@ local ADDON, ns = ...
 
 -- every window that can hold bag slots; the game shows one set or the other
 local BAG_FRAMES = { ContainerFrameCombinedBags }
-for i = 1, NUM_CONTAINER_FRAMES do
+for i = 1, NUM_CONTAINER_FRAMES or 13 do
     BAG_FRAMES[#BAG_FRAMES + 1] = _G["ContainerFrame" .. i]
 end
 

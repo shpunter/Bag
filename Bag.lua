@@ -11,6 +11,7 @@ local BAG_FRAMES, TRASH, PROTECTED = ns.BAG_FRAMES, ns.TRASH, ns.PROTECTED
 local ItemGUID, IsTrash, ForgetGone = ns.ItemGUID, ns.IsTrash, ns.ForgetGone
 local UpdateSellButton, StopSelling = ns.UpdateSellButton, ns.StopSelling
 local UpdateWindows = ns.UpdateWindows
+local BANK_PANEL, RefreshMaterials = ns.BANK_PANEL, ns.RefreshMaterials
 
 local coins, locks = {}, {}   -- [slot button] = texture
 local hooked = {}
@@ -118,30 +119,53 @@ local function Refresh()
     UpdateSellButton()
 end
 
--- once per frame at most, after the game has finished updating its buttons
-local waiting = false
-local function Queue()
+-- Once per frame at most, after the game has finished updating its buttons. The
+-- materials on the slots (Bag_Materials.lua) are redrawn each time, the marks and
+-- windows only when Queue asked for it.
+local waiting, marksToo = false, false
+local function QueueMaterials()
     if waiting then return end
     waiting = true
     C_Timer.After(0, function()
-        waiting = false
-        Refresh()
+        local marks = marksToo
+        waiting, marksToo = false, false
+        if marks then Refresh() end
+        RefreshMaterials()
     end)
 end
 
+local function Queue()
+    marksToo = true
+    QueueMaterials()
+end
+
 for _, frame in ipairs(BAG_FRAMES) do frame:HookScript("OnShow", Queue) end
+-- the bank has no marks, only materials
+if BANK_PANEL then
+    BANK_PANEL:HookScript("OnShow", QueueMaterials)
+    EventRegistry:RegisterCallback("BankPanelMixin.PageSelected", QueueMaterials, ADDON)
+end
 
 -- the game calls this for every slot it redraws
 hooksecurefunc("SetItemButtonQuality", function(button)
-    if button and button.GetBagID then Queue() end
+    if not button then return end
+    if button.GetBagID then
+        Queue()
+    elseif button.GetBankTabID then
+        QueueMaterials()
+    end
 end)
 
 local events = CreateFrame("Frame")
 events:RegisterEvent("BAG_UPDATE_DELAYED")
 events:RegisterEvent("MERCHANT_CLOSED")
+events:RegisterEvent("GET_ITEM_INFO_RECEIVED")   -- an item the materials had to ask for
 events:SetScript("OnEvent", function(_, event)
     if event == "MERCHANT_CLOSED" then
         StopSelling()
+        return
+    elseif event == "GET_ITEM_INFO_RECEIVED" then
+        QueueMaterials()
         return
     end
     if MerchantFrame:IsShown() then ForgetGone() end
