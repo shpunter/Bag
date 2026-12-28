@@ -11,7 +11,8 @@ local ADDON, ns = ...
 local WINDOW, WindowFor = ns.REAGENTS_WINDOW, ns.WindowFor
 local Warn, NewTitleButton, PlaceOnTitle = ns.Warn, ns.NewTitleButton, ns.PlaceOnTitle
 
-local REDRAW = 0.3         -- seconds between updates of the tooltip, as prices come in
+local REDRAW = 0.3         -- seconds between updates of the text, as prices come in
+local TEXT, LOADING = "Auction all", "Loading..."
 local atAuctionHouse = false
 
 -- the window's items, in its order
@@ -27,55 +28,45 @@ local function Slots()
 end
 
 -- number 2: "Disenchant all" is 1
-local button = NewTitleButton("BagAuctionAllButton", "Auction all", 2, WINDOW, "UIPanelButtonTemplate")
+local button = NewTitleButton("BagAuctionAllButton", TEXT, 2, WINDOW, "UIPanelButtonTemplate")
 
-local WHY = {
-    wait    = "looking up...",
-    failed  = "no price found",
-    none    = "skipped: nobody sells it",
-    vendor  = "skipped: vendor pays more",
-    refused = "refused by the game",
-}
+-- KeyboardNavigator calls this to show a tooltip, and as there is none, again and again
+-- while the button is selected. That tells when it is.
+local selectedAt = 0
+function button:OnEnter() selectedAt = GetTime() end
 
-function button:OnEnter()
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetText("Auction all")
-    GameTooltip:AddLine("Each click, or Enter with KeyboardNavigator, puts up the next item in this window at the lowest price now, for the time last chosen in the Sell tab.",
-        1, 1, 1, true)
-    local total = 0
-    for _, entry in ipairs(AuctionMagic_PostList(Slots())) do
-        local name = ("%s x%d"):format(entry.link, entry.quantity)
-        if entry.state == "ready" then
-            total = total + entry.price * entry.quantity
-            GameTooltip:AddDoubleLine(name, GetMoneyString(entry.price, true) .. " each", 1, 1, 1, 1, 1, 1)
-        else
-            GameTooltip:AddDoubleLine(name, WHY[entry.state], 1, 1, 1, 0.6, 0.6, 0.6)
-        end
-    end
-    GameTooltip:AddDoubleLine("Total", GetMoneyString(total, true), 1, 0.82, 0, 1, 1, 1)
-    GameTooltip:Show()
+-- under the mouse, or selected with KeyboardNavigator?
+local function InUse()
+    return button:IsMouseOver() or GetTime() - selectedAt < REDRAW
 end
-button:SetScript("OnEnter", function(self)
-    AuctionMagic_PostSoon()
-    self:OnEnter()
-end)
+
+-- While the button is in use other lookups wait, so that the auction house is ready for
+-- a press, and the text says when a press would do nothing yet.
+local function Update()
+    local loading = false
+    if InUse() then
+        AuctionMagic_PostSoon()
+        loading = AuctionMagic_PostLoading(AuctionMagic_PostList(Slots()))
+    end
+    button:SetText(loading and LOADING or TEXT)
+end
 
 button:SetScript("OnClick", function(self)
     if CursorHasItem() then
         Warn("Put down what is on your cursor first.")
         return
     end
-    local problem = AuctionMagic_PostNext(Slots())
-    if problem then Warn(problem) end
-    if GameTooltip:IsOwned(self) then self:OnEnter() end
+    local problem, loading = AuctionMagic_PostNext(Slots())
+    if loading then self:SetText(LOADING) elseif problem then Warn(problem) end
+    if InUse() then Update() end
 end)
 
 local elapsed = 0
-button:SetScript("OnUpdate", function(self, passed)
+button:SetScript("OnUpdate", function(_, passed)
     elapsed = elapsed + passed
     if elapsed < REDRAW then return end
     elapsed = 0
-    if GameTooltip:IsOwned(self) then self:OnEnter() end
+    Update()
 end)
 
 local function Place()
