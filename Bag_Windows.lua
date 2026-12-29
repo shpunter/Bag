@@ -3,7 +3,7 @@
 -- in the combined bag, whatever else it is.
 --
 -- The slot buttons stay the game's own and stay children of the combined bag, so
--- using, dragging and searching work as always. They are only put elsewhere: some
+-- using and dragging work as always. They are only put elsewhere: some
 -- kinds of items in windows of their own, all other slots close together in the
 -- first one.
 --
@@ -11,6 +11,8 @@
 -- of its own; while the combined bag is open, that window is put out of sight and
 -- its slots are shown with the others: its items go where any item goes, and its
 -- free slots, which only take reagents, to the reagents.
+--
+-- The combined bag has no search box and no sort button, and no space for them.
 local ADDON, ns = ...
 -- from the files loaded before this one
 local BAG_FRAMES, PROTECTED = ns.BAG_FRAMES, ns.PROTECTED
@@ -22,6 +24,7 @@ local STEP = SLOT + GAP
 -- from the edge of an extra window to its slots; the same space shows on both sides
 local BOTTOM, TOP = 9, 29      -- the top one includes the title
 local TOP_FULL_ROW = 41        -- the round icon would cover the slot at the far left
+local GAME_TOP = 75            -- the game's own in the combined bag, with the search box
 
 local function IsProtected(_, _, info)
     return BagTrashMarks[info.guid] == PROTECTED
@@ -232,10 +235,12 @@ local function SplitBags()
 
     local columns = BAGS:GetColumns()
     PlaceSlots(other, columns, BAGS.MoneyFrame, "TOPRIGHT", 0, 4)
+    local otherFull = #other > 0 and #other % columns == 0
     local height = BAGS:CalculateHeight()   -- for all of the combined bag's own slots
         - (math.ceil(total / columns) - math.max(1, math.ceil(#other / columns))) * STEP
+        - GAME_TOP + (otherFull and TOP_FULL_ROW or TOP)
     BAGS:SetHeight(height)
-    NineSliceUtil.UpdateCornerCropping(BAGS, height)
+    FitBorder(BAGS, height)
 
     local level = BAGS:GetFrameLevel()
     for _, window in ipairs(WINDOWS) do
@@ -258,6 +263,13 @@ local function SplitBags()
     if ns.PlaceDisenchantAll then ns.PlaceDisenchantAll() end
     if ns.PlaceAuctionAll then ns.PlaceAuctionAll() end
 end
+
+-- The game shows these each time it updates the combined bag. With separate bags it
+-- puts them on the backpack, where they stay.
+hooksecurefunc(BAGS, "UpdateSearchBox", function()
+    BagItemSearchBox:Hide()
+    BagItemAutoSortButton:Hide()
+end)
 
 -- the game puts all slots in one window here, and then places and scales the window
 hooksecurefunc(BAGS, "UpdateItemLayout", SplitBags)
