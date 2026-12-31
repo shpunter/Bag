@@ -12,6 +12,9 @@
 -- its slots are shown with the others: its items go where any item goes, and its
 -- free slots, which only take reagents, to the reagents.
 --
+-- Each window shows its items sorted, always: only the slot buttons are put in
+-- order, no item is moved to another slot.
+--
 -- The combined bag has no search box and no sort button, and no space for them.
 local ADDON, ns = ...
 -- from the files loaded before this one
@@ -80,8 +83,7 @@ for _, window in ipairs(WINDOWS) do
     frame:SetTitle(window.title)
     ContainerFrame_UpdatePortraitPosition(frame)
     -- The bags raise themselves when shown or clicked. The windows stay where they
-    -- are put, so they never cover the reagent bag's slots, which are not the
-    -- combined bag's.
+    -- are put, so they never cover the slots.
     if frame.SetFixedFrameLevel then frame:SetFixedFrameLevel(true) end
     window.frame = frame
 end
@@ -144,9 +146,10 @@ local function ReagentFrame()
 end
 
 -- Out of sight, but open: its slot buttons are its children and show only then.
--- They are scaled as it is, so it is scaled as the combined bag. It cannot be
--- raised above the windows by a click when they stay where they are put; else it
--- is one layer above the bags.
+-- They are scaled as it is, so it is scaled as the combined bag. The bags raise
+-- themselves above any frame level when shown or clicked, and the windows here with
+-- them. This one is not theirs, and its slots would be covered: so it is one layer
+-- above them.
 local ABOVE = { BACKGROUND = "LOW", LOW = "MEDIUM", MEDIUM = "HIGH", HIGH = "DIALOG",
                 DIALOG = "FULLSCREEN", FULLSCREEN = "FULLSCREEN_DIALOG" }
 local function HideReagentFrame(frame)
@@ -154,9 +157,42 @@ local function HideReagentFrame(frame)
     frame:ClearAllPoints()
     frame:SetPoint("TOPRIGHT", UIParent, "TOPLEFT", -2000, 0)
     frame:SetScale(BAGS:GetScale())
-    if not frame.SetFixedFrameLevel then
-        frame:SetFrameStrata(ABOVE[BAGS:GetFrameStrata()] or "HIGH")
+    frame:SetFrameStrata(ABOVE[BAGS:GetFrameStrata()] or "HIGH")
+end
+
+-- What an item is sorted by, the most important first: kind, quality, name, and the
+-- fullest stack before the others. The slot comes last, so no two are ever equal.
+local function SortKeys(button)
+    local bag, slot = button:GetBagID(), button:GetID()
+    local item = C_Container.GetContainerItemInfo(bag, slot)
+    if not item then return nil end
+    local _, _, _, _, _, class, subclass = C_Item.GetItemInfoInstant(item.itemID)
+    local name = item.hyperlink and item.hyperlink:match("%[(.-)%]") or ""
+    return { class or 0, subclass or 0, -(item.quality or 0), name, item.itemID,
+             -(item.stackCount or 1), bag, slot }
+end
+
+-- Sorts the slots of a window. Windows are filled from the lower right corner, so the
+-- first item, at the top left, is last in the list. Free slots stay below the items.
+local function SortSlots(buttons)
+    local keys, items, count = {}, {}, 0
+    for _, button in ipairs(buttons) do
+        keys[button] = SortKeys(button)
+        if keys[button] then
+            items[#items + 1] = button
+        else
+            count = count + 1
+            buttons[count] = button
+        end
     end
+    table.sort(items, function(a, b)
+        local first, second = keys[a], keys[b]
+        for i = 1, #first do
+            if first[i] ~= second[i] then return first[i] > second[i] end
+        end
+        return false
+    end)
+    for i, button in ipairs(items) do buttons[count + i] = button end
 end
 
 -- fills a window from its lower right corner, as the game does
@@ -217,7 +253,7 @@ local function SplitBags()
     end
     if total == 0 then return end
     -- The reagent bag's items go where any item goes. Its free slots come after the
-    -- reagents, and its trash after the combined bag's own items.
+    -- reagents.
     local reagentFrame, free = ReagentFrame(), {}
     if reagentFrame then
         for _, button in reagentFrame:EnumerateValidItems() do
@@ -230,6 +266,8 @@ local function SplitBags()
             end
         end
     end
+    SortSlots(other)
+    for _, window in ipairs(WINDOWS) do SortSlots(window.buttons) end
     for _, button in ipairs(free) do REAGENTS.buttons[#REAGENTS.buttons + 1] = button end
     for _, button in ipairs(padlocked) do other[#other + 1] = button end   -- last, as in the game
 

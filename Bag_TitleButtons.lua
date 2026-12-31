@@ -1,4 +1,4 @@
--- What the "Disenchant all" and "Auction all" buttons have in common: a button over
+-- What the "Disenchant all", "Auction all" and "Sell 5" buttons have in common: a button over
 -- the title of one of the windows, which KeyboardNavigator selects like a slot.
 local ADDON, ns = ...
 -- from the files loaded before this one
@@ -41,14 +41,14 @@ local function NewTitleButton(name, text, id, window, template)
     return button
 end
 
--- Shows the button over the right end of its window's title, or hides it. Never call
--- this in combat for a secure button.
-local function PlaceOnTitle(button, show)
+-- Shows the button over the right end of its window's title, or hides it. "right" is the
+-- space to leave for other buttons there. Never call this in combat for a secure button.
+local function PlaceOnTitle(button, show, right)
     local frame = button.bagWindow
     button:ClearAllPoints()
     if show then
         button:SetScale(frame:GetEffectiveScale() / UIParent:GetEffectiveScale())
-        button:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -6, -3)
+        button:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -6 - (right or 0), -3)
         -- The bags raise themselves above any frame level when shown or clicked, and
         -- the button is not theirs: so it is one layer above them.
         button:SetFrameStrata(ABOVE[frame:GetFrameStrata()] or "HIGH")
